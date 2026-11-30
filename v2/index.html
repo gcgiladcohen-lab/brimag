@@ -365,6 +365,8 @@ table.sell .gcol{background:var(--blue-mist)}
 .look .arr{display:grid;place-items:center;width:56px;color:var(--blue);font-size:34px;font-weight:900}
 
 /* v2 components */
+.calc-note{font-size:16px;line-height:1.4;color:var(--blue);font-weight:700;margin:0;min-height:0}
+.chip.pulse{background:var(--blue);color:#fff}
 .bml{height:1.4em;width:auto;vertical-align:-.3em;margin-inline:.1em;display:inline-block}
 .gcl{height:1.75em;width:auto;vertical-align:-.55em;margin-inline:.12em;display:inline-block}
 .fy{display:none} body.finy .fo{display:none} body.finy .fy{display:inline}
@@ -1028,12 +1030,13 @@ table.asm td.n{white-space:nowrap}
     <div class="calc">
       <div class="ctl" data-a style="--i:2;gap:18px;padding:26px 30px">
         <span class="k" style="margin:0">הנחות העבודה, אפשר לשנות</span>
-        <label><span class="lt">שיעור המרה מהשיחות שנענו <b id="vConv"></b></span><input type="range" id="rConv" min="2" max="30" step="0.1"></label>
-        <label><span class="lt">רוכשי ביטוח במסלול בסיס <b id="vIns"></b></span><input type="range" id="rIns" min="0" max="60" step="1"></label>
-        <label><span class="lt">עלות האחריות הכלולה למכשיר <b id="vCost"></b></span><input type="range" id="rCost" min="0" max="250" step="5"></label>
-        <label><span class="lt">תוספת מחיר במסלול המוביל <b id="vAdd"></b></span><input type="range" id="rAdd" min="0" max="250" step="10"></label>
+        <label><span class="lt">שיעור המרה מהשיחות שנענו <b id="vConv"></b></span><input type="range" id="rConv" autocomplete="off" min="2" max="30" step="0.1"></label>
+        <label><span class="lt">רוכשי ביטוח במסלול בסיס <b id="vIns"></b></span><input type="range" id="rIns" autocomplete="off" min="0" max="60" step="1"></label>
+        <label><span class="lt">עלות האחריות הכלולה למכשיר <b id="vCost"></b></span><input type="range" id="rCost" autocomplete="off" min="0" max="250" step="5"></label>
+        <label><span class="lt">תוספת מחיר במסלול המוביל <b id="vAdd"></b></span><input type="range" id="rAdd" autocomplete="off" min="0" max="250" step="10"></label>
         <button class="chip" id="calcReset" style="align-self:flex-start;height:44px;font-size:17px">איפוס להנחות המקוריות</button>
         <p class="calc-err" id="calcErr" role="alert"></p>
+        <p class="calc-note" id="calcNote" role="status"></p>
         <div class="kpis"><p>במרווח של <span class="num" data-k="m18">18%</span>, הנחה קטנה ללקוח או תיקון יקר מוחקים את הרווח במסלול המוביל. ב-<span class="num" data-k="m30">30%</span> נשאר מרווח ביטחון שמממן זיכוי, שיווק וטעויות בהנחות.</p></div>
       </div>
       <div class="res" data-a style="--i:3">
@@ -1471,7 +1474,7 @@ table.asm td.n{white-space:nowrap}
       <div class="col" style="flex:1;gap:16px">
         <div class="ctl" data-a style="--i:3;padding:24px 28px;gap:14px;flex:1">
           <span class="k" style="margin:0;font-size:21px">כמה צריך למכור כדי להרוויח</span>
-          <label class="inp"><span class="lt">רווח רצוי בחודש, ב-₪</span><input type="text" inputmode="numeric" id="nTarget" value="200,000" dir="ltr"></label>
+          <label class="inp"><span class="lt">רווח רצוי בחודש, ב-₪</span><input type="text" inputmode="numeric" id="nTarget" autocomplete="off" value="200,000" dir="ltr"></label>
           <div class="seg" id="nSeg"><button data-m="0.18">מרווח <span class="num" data-k="m18">18%</span></button><button data-m="0.30" class="on">מרווח <span class="num" data-k="m30">30%</span></button></div>
           <p class="calc-err" id="nErr" role="alert"></p>
           <p class="body" id="nOut" style="font-size:22px;line-height:1.5"></p>
@@ -1797,7 +1800,7 @@ addEventListener('keydown',e=>{
 document.getElementById('bNext').onclick=next;document.getElementById('bPrev').onclick=prev;
 document.getElementById('bGrid').onclick=()=>toggleOv();document.getElementById('bFull').onclick=full;
 function full(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}}
-let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+let tx=null;addEventListener('touchstart',e=>{tx=e.target.closest('input,button,label')?null:e.touches[0].clientX},{passive:true});
 addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50){d>0?next():prev();}tx=null;});
 let hideT;addEventListener('mousemove',()=>{document.body.classList.add('ui-show');clearTimeout(hideT);hideT=setTimeout(()=>document.body.classList.remove('ui-show'),2200);});
 document.body.classList.add('ui-show');setTimeout(()=>document.body.classList.remove('ui-show'),3000);
@@ -1871,10 +1874,14 @@ function calc(){
   });
   const loss=res.some((r,j)=>(cols[j][1]==='lead'?r.lead:r.base)<0);
   $('calcErr').textContent=loss?'שימו לב: בהנחות האלה יש מסלול שבו כל מכירה בהפסד.':'';
+  const changed=Math.abs($('rConv').value-DEF.conv)>1e-9||+$('rIns').value!==DEF.ins||+$('rCost').value!==DEF.cost||+$('rAdd').value!==DEF.add;
+  $('calcNote').textContent=changed?'שיניתם הנחות, ולכן הטבלה שונה מהכותרת ומשאר המצגת. לחיצה על "איפוס להנחות המקוריות" מחזירה אותם.':'';
+  document.getElementById('calcReset').classList.toggle('pulse',changed);
   ['rConv','rIns','rCost','rAdd'].forEach(id=>setP($(id)));
 }
 ['rConv','rIns','rCost','rAdd'].forEach(id=>$(id).addEventListener('input',calc));
 $('calcReset').onclick=resetCalc;resetCalc();
+window.addEventListener('pageshow',resetCalc);window.addEventListener('load',()=>setTimeout(resetCalc,0));
 
 // how much to sell for a monthly profit target
 let NM=IN.margin_target;
